@@ -20,16 +20,32 @@
   a{color:var(--accent);text-decoration:none}
   code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",monospace}
 
+  .admin-shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+  .admin-workspace{min-width:0}
+  .admin-sidebar{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:28px;
+    padding:25px 14px;background:#0d1422;border-right:1px solid var(--line);overflow-y:auto}
+  .sidebar-brand{padding:0 10px}
+  .sidebar-brand .logo{font-size:19px}
+  .sidebar-brand .logo small{display:block;width:100%;margin:0 0 0 20px;font-size:11px}
+  .side-nav{display:grid;gap:5px}
+  .side-nav button{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 13px;
+    background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px}
+  .side-nav button:hover{background:rgba(79,140,255,.08);color:var(--text)}
+  .side-nav button.active{background:rgba(79,140,255,.14);border-color:rgba(79,140,255,.22);color:var(--text);font-weight:600}
+  .side-nav .nav-icon{width:19px;text-align:center;font-size:16px;line-height:1}
+  .sidebar-meta{margin-top:auto;display:grid;gap:9px;padding:14px 10px 0;border-top:1px solid var(--line)}
+  .sidebar-meta a,.sidebar-meta button{width:100%;justify-content:flex-start}
+
   /* ---------- 顶栏 ---------- */
   header{
     position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
     background:rgba(10,14,23,.82);border-bottom:1px solid var(--line);
   }
-  .hwrap{width:100%;max-width:none;margin:0;padding:14px clamp(12px,1.2vw,24px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .hwrap{width:100%;max-width:1600px;margin:0 auto;padding:14px clamp(12px,1.2vw,24px);display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap}
   .logo{min-width:0;max-width:100%;flex-wrap:wrap;display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:.2px}
   .logo .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));box-shadow:0 0 14px rgba(79,140,255,.8)}
   .logo small{color:var(--muted);font-weight:400;font-size:12px;margin-left:2px}
-  .pills{min-width:0;max-width:100%;display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+  .pills{min-width:0;max-width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .pill{
     display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 11px;border-radius:999px;
     background:var(--panel);border:1px solid var(--line);color:var(--muted);white-space:nowrap
@@ -44,14 +60,7 @@
   .keybox button{padding:5px 10px;font-size:12px}
 
   /* ---------- 布局 ---------- */
-  main{width:100%;max-width:none;margin:0;padding:clamp(12px,1.2vw,24px)}
-  nav.tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
-  nav.tabs button{
-    background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);
-    padding:10px 16px;font-size:14px;cursor:pointer;border-radius:8px 8px 0 0;transition:.15s
-  }
-  nav.tabs button:hover{color:var(--text);background:rgba(255,255,255,.03)}
-  nav.tabs button.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+  main{width:100%;max-width:1600px;margin:0 auto;padding:clamp(12px,1.2vw,24px)}
   .tab{display:none}.tab.active{display:block;animation:fade .18s ease}
   @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
@@ -88,7 +97,7 @@
 
   /* ---------- 统计 ---------- */
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
-  .stat{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px}
+  .stat{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;min-height:100px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
   .stat .k{color:var(--muted);font-size:12px;margin-bottom:4px}
   .stat .v{font-size:25px;font-weight:650;letter-spacing:.4px}
   .stat.g .v{color:var(--ok)}.stat.r .v{color:var(--bad)}.stat.y .v{color:var(--warn)}.stat.b .v{color:var(--accent)}
@@ -205,22 +214,62 @@
   .keybox.miss .lbl{color:var(--warn)}
   .langsel{width:auto;flex:0 0 auto;background:var(--bg2);color:var(--text);border:1px solid var(--line2);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
   .updpill-alert{border-color:rgba(251,191,36,.8)!important;background:rgba(251,191,36,.15)!important;color:var(--warn)!important;animation:pulse 1.6s infinite}
+
+  @media (max-width:900px){
+    .admin-shell{display:block}
+    .admin-sidebar{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;padding:6px 10px;
+      z-index:40;overflow:visible;border-right:0;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+    .sidebar-brand,.sidebar-meta{display:none}
+    .side-nav{display:flex;gap:3px;overflow-x:auto;scrollbar-width:thin}
+    .side-nav button{flex:1 0 76px;display:grid;justify-items:center;gap:4px;padding:8px 5px;font-size:11px;text-align:center}
+    .side-nav .nav-icon{width:auto;font-size:18px}
+    .admin-workspace{padding-bottom:85px}
+    header{position:static}
+    .hwrap{gap:10px}
+    .pills{width:100%}
+    .pills{gap:7px}
+    .keybox{order:-1;width:100%;margin-bottom:2px}
+    .keybox input{width:auto}
+    .langsel{margin-left:auto}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stat:last-child:nth-child(odd){grid-column:1/-1}
+    .copyline{flex-wrap:wrap}
+    .copyline input{min-width:0;flex-basis:100%}
+    .tblwrap{overscroll-behavior-x:contain}
+  }
+  @media (max-width:480px){
+    .card{padding:15px}
+    .stat{min-height:88px;padding:12px 14px}
+    .stat .v{font-size:23px}
+    .pills .live{display:none}
+    #toasts{left:12px;right:12px;align-items:stretch}
+    .toast{max-width:none}
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="hwrap">
-    <div class="logo">
-      <span class="dot"></span>muse2api <small>Muse 网页额度 · 反代 API</small>
-      <a href="https://github.com/czg86389-hub/muse2api" target="_blank" id="repoHomeLink" class="pill" style="margin-left:10px;text-decoration:none;color:var(--text);border-color:var(--line2);cursor:pointer" title="打开 GitHub 开源仓库 (https://github.com/czg86389-hub/muse2api)">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
-        <b>GitHub 仓库</b>
-      </a>
-      <button class="ghost mini" onclick="toggleRepoPanel()" id="btnRepoTop" style="display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:12px" title="查看官方仓库最新版本状态与更新通知">
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <div class="logo"><span class="dot"></span>muse2api <small>Muse 网页额度 · 反代 API</small></div>
+    </div>
+    <nav id="sideNav" class="side-nav" aria-label="管理导航">
+      <button v-for="tab in items" :key="tab.id" :data-t="tab.id" :class="{active:active===tab.id}"
+        :aria-current="active===tab.id?'page':null" @click="select(tab.id)">
+        <span class="nav-icon" aria-hidden="true">{{ tab.icon }}</span><span>{{ tab.label }}</span>
+      </button>
+    </nav>
+    <div class="sidebar-meta">
+      <button class="ghost mini" onclick="toggleRepoPanel()" id="btnRepoTop" title="查看官方仓库最新版本状态与更新通知">
         📦 <span id="repoTopTxt">版本检测</span>
       </button>
+      <a href="https://github.com/czg86389-hub/muse2api" target="_blank" id="repoHomeLink" class="pill" title="打开 GitHub 开源仓库">GitHub 仓库 ↗</a>
     </div>
+  </aside>
+  <div class="admin-workspace">
+<header>
+  <div class="hwrap">
     <div class="pills">
       <span class="pill" id="pSvc"><span class="led"></span>服务 <b>—</b></span>
       <span class="pill" id="pAcc"><span class="led"></span>账号 <b>—</b></span>
@@ -286,15 +335,6 @@
     </div>
   </div>
 
-  <nav class="tabs">
-    <button class="active" data-t="pool">账号池</button>
-    <button data-t="cookie">获取 Cookie</button>
-    <button data-t="tasks">任务记录</button>
-    <button data-t="media">媒体库</button>
-    <button data-t="play">接口测试</button>
-    <button data-t="docs">接入文档</button>
-  </nav>
-
   <div class="card" id="extensionUpgradeNotice" style="border-color:var(--warn)" role="note" data-i18n="extension-upgrade-notice"><b>重要：请手动升级浏览器插件至 1.0.3</b><br>更新服务不会自动升级已加载的扩展。下载新包，替换原扩展目录文件，再到 <code>chrome://extensions</code> 或 <code>edge://extensions</code> 点击“重新加载”。不同浏览器个人资料需分别升级。<br><a href="/admin/extension">下载扩展 1.0.3</a>；油猴用户请升级脚本至 1.1.2。</div>
 
   <!-- ==================== 账号池 ==================== -->
@@ -331,11 +371,11 @@
     </div>
 
     <div class="stats">
-      <div class="stat b"><div class="k">账号总数</div><div class="v" id="sTotal">0</div></div>
-      <div class="stat g"><div class="k">可用</div><div class="v" id="sOk">0</div></div>
-      <div class="stat r"><div class="k">异常</div><div class="v" id="sBad">0</div></div>
-      <div class="stat y"><div class="k">已禁用</div><div class="v" id="sDis">0</div></div>
-      <div class="stat"><div class="k">媒体文件</div><div class="v" id="sMedia">0</div></div>
+      <div class="stat b"><div class="k">账号总数</div><div class="v" id="sTotal">—</div></div>
+      <div class="stat g"><div class="k">可用</div><div class="v" id="sOk">—</div></div>
+      <div class="stat r"><div class="k">异常</div><div class="v" id="sBad">—</div></div>
+      <div class="stat y"><div class="k">已禁用</div><div class="v" id="sDis">—</div></div>
+      <div class="stat"><div class="k">媒体文件</div><div class="v" id="sMedia">—</div></div>
     </div>
 
     <div class="card" id="generationQueuePanel">
@@ -373,7 +413,7 @@
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:10px">
-          <h3 style="margin:0">账号列表 <span class="tag" id="poolCount">0</span></h3>
+          <h3 style="margin:0">账号列表 <span class="tag" id="poolCount">—</span></h3>
           <span class="badge ok" id="keepaliveBadge" style="font-size:11px">● 自动保活轮转中 (30m)</span>
         </div>
         <div style="display:flex;gap:8px">
@@ -766,6 +806,8 @@ t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s"
 <footer style="max-width:1280px;margin:18px auto 32px;padding:12px 24px;text-align:center;color:var(--muted);font-size:12px;border-top:1px solid var(--line)">
   <span>开源仓库：<a href="https://github.com/czg86389-hub/muse2api" target="_blank" style="color:var(--acc);text-decoration:none">GitHub · muse2api</a></span>
 </footer>
+  </div>
+</div>
 
 <div id="toasts"></div>
 
@@ -807,6 +849,7 @@ t = requests.post(<span class="s">"BASE/v1/videos"</span>, json={<span class="s"
   </form>
 </dialog>
 
+<script src="/admin/assets/vue.global.prod.js"></script>
 <script>
 /* ================= 界面语言 / UI language =================
  * 中文是源语言；英文通过下面的词典在渲染时替换（静态文本、动态插入的节点、alert/confirm/prompt）。
@@ -1458,6 +1501,11 @@ function setAuth(ok){
   $('keyBox').classList.toggle('ok', ok);
   $('keyBox').classList.toggle('miss', !ok);
   $('keyLbl').textContent = ok ? '✓ 已登录' : 'API Key 必填';
+  if (!ok){
+    for (const id of ['sTotal','sOk','sBad','sDis','sMedia','poolCount']) $(id).textContent = '—';
+    $('pAcc').className = 'pill';
+    $('pAcc').innerHTML = '<span class="led"></span>账号 <b>—</b>';
+  }
 }
 
 function saveKey(){
@@ -1549,22 +1597,21 @@ function cp(el){
 }
 
 /* ================= 页签 ================= */
-function goTab(name){
-  const b = document.querySelector(`nav.tabs button[data-t="${name}"]`);
-  if (b) b.click();
+let adminNav;
+function activateTab(name){
+  const panel = $('tab-' + name);
+  if (!panel) return;
+  closeMediaPreview();
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  panel.classList.add('active');
+  if (name === 'tasks') loadTasks();
+  if (name === 'media') loadMedia();
+  if (name === 'cookie') $('cmdText').textContent = buildCmd($('inBase').value);
 }
-document.querySelectorAll('nav.tabs button').forEach(b => {
-  b.onclick = () => {
-    closeMediaPreview();
-    document.querySelectorAll('nav.tabs button').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    $('tab-' + b.dataset.t).classList.add('active');
-    if (b.dataset.t === 'tasks') loadTasks();
-    if (b.dataset.t === 'media') loadMedia();
-    if (b.dataset.t === 'cookie') $('cmdText').textContent = buildCmd($('inBase').value);
-  };
-});
+function goTab(name){
+  if (adminNav) adminNav.select(name);
+  else activateTab(name);
+}
 
 /* ================= 接入信息 / API Key ================= */
 let realKey = '';
@@ -2445,6 +2492,20 @@ async function loadStatus(){
 }
 
 function refreshAll(){ loadStatus(); loadPool(); loadApikey(); loadRepoStatus(false); }
+
+adminNav = Vue.createApp({
+  data(){
+    return {active:'pool', items:[
+      {id:'pool', icon:'▦', label:t('账号池')},
+      {id:'cookie', icon:'◇', label:t('获取 Cookie')},
+      {id:'tasks', icon:'◷', label:t('任务记录')},
+      {id:'media', icon:'▣', label:t('媒体库')},
+      {id:'play', icon:'▷', label:t('接口测试')},
+      {id:'docs', icon:'≡', label:t('接入文档')},
+    ]};
+  },
+  methods:{select(name){ activateTab(name); this.active = name; }}
+}).mount('#sideNav');
 
 refreshAll();
 setInterval(() => {
