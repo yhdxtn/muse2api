@@ -242,7 +242,9 @@ class JapanProxy:
         self.temp = tempfile.TemporaryDirectory(prefix="muse-jp-")
         config = {"mixed-port": port, "bind-address": "127.0.0.1", "allow-lan": False,
             "external-controller": f"127.0.0.1:{controller_port}", "secret": self.secret,
-            "log-level": "silent", "mode": "rule", "ipv6": False, "dns": {"enable": False},
+            "log-level": "silent", "mode": "rule", "ipv6": False,
+            "dns": {"enable": True, "ipv6": False, "nameserver": ["223.5.5.5"],
+                    "proxy-server-nameserver": ["223.5.5.5"]},
             "proxies": self.nodes, "proxy-groups": [{"name": "JAPAN", "type": "select", "proxies": [n["name"] for n in self.nodes]}],
             "rules": ["MATCH,JAPAN"]}
         path = Path(self.temp.name) / "config.json"
