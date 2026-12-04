@@ -60,6 +60,7 @@ from generation_timing import QueuePolicy, QueueSettings, TaskTiming
 from proxy import normalize_server, request_proxy_context, split_proxy_url
 from thumbnails import (VIDEO_FORMATS, ThumbnailUnavailable, clear_thumbnail,
                         source_version, video_thumbnail)
+from cookie_automation.service import CookieAutomationService
 
 import sys
 log = logging.getLogger("muse2api")
@@ -140,6 +141,7 @@ app.add_middleware(CORSMiddleware,
 store = Store(CFG)
 engine = MuseEngine(CFG)
 engine.proxy_resolver = lambda aid: (store.get_account(aid) or {}).get("proxy")
+COOKIE_AUTOMATION = CookieAutomationService(CFG.data_dir, CFG.chromium)
 
 
 class ConcurrencyLock:
@@ -700,6 +702,25 @@ class AccountPatch(BaseModel):
 
 class ProxyTestRequest(BaseModel):
     proxy: AccountProxy
+
+
+class CookieAutomationProxyRequest(BaseModel):
+    mode: str = "url"
+    url: str = ""
+    content: str = ""
+    rotation: bool = True
+    save: bool = False
+
+
+class CookieAutomationStartRequest(BaseModel):
+    accounts: str
+    timeout: int = Field(default=240, ge=30, le=1800)
+    success_selector: str = Field(default="", max_length=500)
+
+
+class CookieAutomationConfirmRequest(BaseModel):
+    id: str
+    index: int = Field(ge=0)
 
 
 # ------------------------- 提示词构造 -------------------------
@@ -2157,7 +2178,8 @@ def admin_status(_=Depends(auth)):
         "tasks": store.list_tasks(20),
         "media_count": len(os.listdir(CFG.media_dir))
         if os.path.isdir(CFG.media_dir) else 0,
-        "browser_running": bool(engine.proc and engine.proc.poll() is None),
+        "browser_running": (bool(engine.proc and engine.proc.poll() is None)
+                            or COOKIE_AUTOMATION.status()["running"]),
         "essential_cookies": list(ESSENTIAL_COOKIES),
         "base_url": f"{base}/v1" if base else "",
         "config": {"site": CFG.site_url, "cdp_port": CFG.cdp_port,
@@ -2212,6 +2234,93 @@ def add_account(req: AccountRequest, _=Depends(auth)):
             "essential_missing": missing,
             "warning": (f"缺少核心 cookie：{', '.join(missing)}，该账号可能无法生成"
                         if missing else "")}
+
+
+# ------------------------- 管理：自动登录取 Cookie -------------------------
+@app.get("/admin/cookie-automation/status")
+def cookie_automation_status(_=Depends(auth)):
+    return COOKIE_AUTOMATION.status()
+
+
+@app.get("/admin/cookie-automation/settings")
+def cookie_automation_settings(_=Depends(auth)):
+    return COOKIE_AUTOMATION.settings()
+
+
+@app.post("/admin/cookie-automation/proxy")
+def cookie_automation_proxy(req: CookieAutomationProxyRequest, _=Depends(auth)):
+    try:
+        return COOKIE_AUTOMATION.load_proxy(
+            mode=req.mode,
+            url=req.url,
+            content=req.content,
+            rotation=req.rotation,
+            save=req.save,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.post("/admin/cookie-automation/start")
+def cookie_automation_start(req: CookieAutomationStartRequest, _=Depends(auth)):
+    try:
+        identifier = COOKIE_AUTOMATION.start(
+            req.accounts,
+            timeout=req.timeout,
+            selector=req.success_selector,
+        )
+        return {"id": identifier}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.post("/admin/cookie-automation/confirm")
+def cookie_automation_confirm(req: CookieAutomationConfirmRequest, _=Depends(auth)):
+    try:
+        COOKIE_AUTOMATION.confirm(req.id, req.index)
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.post("/admin/cookie-automation/stop")
+def cookie_automation_stop(_=Depends(auth)):
+    COOKIE_AUTOMATION.stop()
+    return {"ok": True}
+
+
+@app.post("/admin/cookie-automation/clear")
+def cookie_automation_clear(_=Depends(auth)):
+    try:
+        COOKIE_AUTOMATION.clear()
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.post("/admin/cookie-automation/import")
+def cookie_automation_import(_=Depends(auth)):
+    try:
+        imported = COOKIE_AUTOMATION.import_results(store)
+        return {"ok": True, "count": len(imported), "accounts": imported}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
+@app.get("/admin/cookie-automation/export")
+def cookie_automation_export(kind: str = "json", _=Depends(auth)):
+    try:
+        body, media_type, filename = COOKIE_AUTOMATION.export(kind)
+        return Response(
+            content=body,
+            media_type=media_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
 
 
 # One short-lived receipt per account; credentials are represented only by a hash.
@@ -3129,4 +3238,5 @@ async def _startup():
 
 @app.on_event("shutdown")
 def _shutdown():
+    COOKIE_AUTOMATION.shutdown()
     engine.stop()

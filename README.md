@@ -97,6 +97,16 @@ Extension 1.0.3 requires a manual reload in every browser profile. Update checks
 
 ## 🚀 极速部署
 
+### 管理页内置「自动登录取 Cookie」
+
+更新后打开 `/admin`，左侧会出现 **自动登录取 Cookie**。这里直接融合了批量登录工作流：
+
+1. 粘贴或导入订阅，过滤并逐个验证日本出口；
+2. 粘贴账号列表（`账号----密码----2FA`），在桌面 Chromium 中慢速填写并完成本机 TOTP；
+3. 在同一页面查看进度，统一导出完整 JSON / Cookie Header / `document.cookie`，或点击“导入成功账号到账号池”。
+
+账号、密码、TOTP 和浏览器会话只在任务内存中处理；订阅 URL 只有勾选保存时才写入 `data/cookie-automation.json`。需要 Chromium 和 PyYAML，依赖已列入 `requirements.txt`。
+
 ### 方式一：Docker Compose（推荐，一行命令开箱即用）
 
 1. **克隆代码并进入目录**：

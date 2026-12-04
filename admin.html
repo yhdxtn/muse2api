@@ -104,7 +104,7 @@
 
   /* ---------- 表单 ---------- */
   label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
-  input[type=text],input[type=number],.proxy-dialog input[type=password],textarea,select{
+  input[type=text],input[type=password],input[type=number],input[type=file],textarea,select{
     width:100%;background:var(--bg2);color:var(--text);border:1px solid var(--line);border-radius:9px;
     padding:9px 12px;font-size:13px;outline:none;transition:.15s;font-family:inherit
   }
@@ -148,6 +148,12 @@
   .badge.mute{color:var(--muted);border-color:var(--line);background:var(--bg2)}
   .badge.info{color:var(--accent);border-color:rgba(79,140,255,.35);background:rgba(79,140,255,.1)}
   .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .automation-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px}
+  .automation-grid>.card{margin-bottom:0}
+  .automation-message{min-height:22px;margin-top:10px;color:var(--muted);font-size:12.5px}
+  .automation-message.bad{color:var(--bad)}.automation-message.ok{color:var(--ok)}
+  #autoRows td{vertical-align:top}
+  #autoRows .auto-account{max-width:230px;overflow-wrap:anywhere;color:var(--text)}
   #poolBody td.ellip{display:table-cell;white-space:normal;overflow-wrap:anywhere}
   #poolBody .proxy-summary{display:block;max-width:100%}
   .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:13px}
@@ -236,6 +242,7 @@
     .copyline{flex-wrap:wrap}
     .copyline input{min-width:0;flex-basis:100%}
     .tblwrap{overscroll-behavior-x:contain}
+    .automation-grid{grid-template-columns:1fr}
   }
   @media (max-width:480px){
     .card{padding:15px}
@@ -578,6 +585,100 @@
         </tbody>
       </table></div>
       <div class="hint" style="margin:12px 0 0;line-height:1.85" data-i18n="lifetime-hint">登录会话是否有效以上游认证为准。hatch_vml 是可选工作区令牌，可能缺失或重新签发，不能仅凭缺少它或其到期时间判断账号失效。导入后请点击“测试”；收到 HTTP 401 时再重新登录并导入。</div>
+    </div>
+  </section>
+
+  <!-- ==================== 自动登录取 Cookie ==================== -->
+  <section class="tab" id="tab-auto-cookie">
+    <div class="card" style="border-color:rgba(79,140,255,.42)">
+      <h3>自动登录取 Cookie <span class="tag">日本出口 · 本地 2FA · 慢速输入</span></h3>
+      <div class="hint">
+        在桌面弹出的 Chromium 中依次完成账号密码登录并提取含 HttpOnly 的完整 Cookie。
+        只使用已验证为日本的订阅节点；节点失败时阻止登录，不会回退直连。
+      </div>
+      <div class="row">
+        <div style="flex:4">
+          <label>订阅链接（可编辑）</label>
+          <input id="autoSubscription" type="password" autocomplete="off" placeholder="https://...">
+        </div>
+        <div style="max-width:230px">
+          <label>节点使用方式</label>
+          <select id="autoRotation">
+            <option value="rotate">每个账号轮换日本节点</option>
+            <option value="fixed">固定第一个可用日本节点</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto">
+          <label>&nbsp;</label>
+          <button id="autoLoadProxy" onclick="autoLoadProxy('url')">加载 / 更新订阅</button>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;margin-top:9px">
+        <input id="autoSaveSubscription" type="checkbox" checked> 将订阅链接保存到本机 data 配置
+      </label>
+      <details style="margin-top:12px">
+        <summary>导入 Clash YAML / 订阅内容</summary>
+        <div class="hint">支持 Clash YAML、Base64 和常见节点 URI；只读取节点定义并过滤日本节点。</div>
+        <input id="autoProxyFile" type="file" accept=".yaml,.yml,.txt,.json">
+        <textarea id="autoProxyContent" rows="5" spellcheck="false" placeholder="粘贴订阅内容，或选择上面的配置文件"></textarea>
+        <button class="ghost" id="autoImportProxy" onclick="autoLoadProxy('content')">导入并筛选日本节点</button>
+      </details>
+      <div id="autoProxySummary" class="hint" style="margin:12px 0 0">尚未加载日本订阅。</div>
+    </div>
+
+    <div class="automation-grid">
+      <div class="card">
+        <h3>账号队列 <span class="tag" id="autoAccountCount">0 个账号</span></h3>
+        <label>从文本文件导入</label>
+        <input id="autoAccountFile" type="file" accept=".txt,.csv,text/plain">
+        <label style="margin-top:10px">每行一个：账号----密码----2FA密钥</label>
+        <textarea id="autoAccounts" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="user@example.com----PASSWORD----BASE32_SECRET"></textarea>
+        <div class="hint">
+          也支持 Tab 或 | 分隔。2FA 支持 Base32、otpauth:// 与 2fa.live /tok/ 链接，验证码始终在本机计算。
+          输入框会先检查内容，仅在为空或不完整时逐字重输。
+        </div>
+        <details>
+          <summary>高级设置</summary>
+          <div class="row" style="margin-top:10px">
+            <div><label>每个账号等待（秒）</label><input id="autoTimeout" type="number" value="240" min="30" max="1800"></div>
+            <div><label>登录成功 CSS 选择器（可选）</label><input id="autoSelector" type="text" placeholder="留空自动识别 Chat — Muse"></div>
+          </div>
+        </details>
+        <div class="acts" style="margin-top:14px">
+          <button id="autoStart" class="primary-lg" onclick="autoStart()">开始自动登录</button>
+          <button id="autoStop" class="ghost" onclick="autoStop()" disabled>停止</button>
+        </div>
+        <div class="hint" style="margin-top:10px">开始后凭据立即从网页输入框清空，运行中只保存在内存；不会写入账号池或日志。</div>
+      </div>
+
+      <div class="card">
+        <h3>运行结果 <span class="tag" id="autoRunState">准备就绪</span></h3>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat b"><div class="k">队列</div><div class="v" id="autoTotal">0</div></div>
+          <div class="stat g"><div class="k">已提取</div><div class="v" id="autoExported">0</div></div>
+          <div class="stat y"><div class="k">Cookie</div><div class="v" id="autoCookieCount">0</div></div>
+        </div>
+        <div class="acts">
+          <button id="autoConfirm" class="ghost" onclick="autoConfirm()" hidden>已登录，确认导出</button>
+          <button id="autoImportResults" onclick="autoImportResults()" disabled>导入成功账号到账号池</button>
+          <button id="autoClear" class="danger" onclick="autoClear()">清除内存结果</button>
+        </div>
+        <div class="acts" style="margin-top:9px">
+          <button class="ghost auto-export" data-auto-kind="json" onclick="autoExport('json')" disabled>导出完整 JSON</button>
+          <button class="ghost auto-export" data-auto-kind="header" onclick="autoExport('header')" disabled>导出 Cookie Header</button>
+          <button class="ghost auto-export" data-auto-kind="document" onclick="autoExport('document')" disabled>导出 document.cookie</button>
+        </div>
+        <div id="autoMessage" class="automation-message"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>账号进度</h3>
+      <div class="tblwrap"><table>
+        <thead><tr><th>#</th><th>账号</th><th>状态</th><th>说明</th><th>Cookie</th></tr></thead>
+        <tbody id="autoRows"><tr><td colspan="5" class="empty">尚未启动任务</td></tr></tbody>
+      </table></div>
     </div>
   </section>
 
@@ -950,6 +1051,7 @@ const I18N_EN = {
   "查看 GitHub 完整提交记录 ↗": "View full commit history on GitHub ↗",
   "账号池": "Account Pool",
   "获取 Cookie": "Get Cookies",
+  "自动登录取 Cookie": "Auto Login Cookies",
   "任务记录": "Tasks",
   "媒体库": "Media Library",
   "接口测试": "API Playground",
@@ -1607,6 +1709,7 @@ function activateTab(name){
   if (name === 'tasks') loadTasks();
   if (name === 'media') loadMedia();
   if (name === 'cookie') $('cmdText').textContent = buildCmd($('inBase').value);
+  if (name === 'auto-cookie') { loadAutoSettings(); autoPoll(); }
 }
 function goTab(name){
   if (adminNav) adminNav.select(name);
@@ -2037,6 +2140,184 @@ async function delAcc(id, label){
     toast('已删除', 'ok'); loadPool();
   }catch(e){ toast('删除失败：' + e.message, 'bad'); }
 }
+
+/* ================= 自动登录取 Cookie ================= */
+const AUTO_STATE_NAMES = {
+  queued:'排队中', proxy:'日本出口', opening:'打开页面', login_mode:'选择登录',
+  password_mode:'密码登录', username:'输入账号', password:'输入密码',
+  totp:'提交 2FA', waiting:'等待操作', checking:'检查会话',
+  exported:'已提取', failed:'失败', cancelled:'已停止'
+};
+let autoJobId = null, autoActiveIndex = -1, autoPolling = false, autoSettingsLoaded = false;
+
+function setAutoMessage(text, kind){
+  const el = $('autoMessage');
+  el.textContent = text || '';
+  el.className = 'automation-message ' + (kind || '');
+}
+function updateAutoAccountCount(){
+  const count = $('autoAccounts').value.split(/\r?\n/).filter(line => line.trim()).length;
+  $('autoAccountCount').textContent = `${count} 个账号`;
+}
+function renderAutoStatus(data){
+  autoJobId = data.id || null;
+  const rows = data.rows || [];
+  const exported = Number(data.exported || 0), imported = Number(data.imported || 0);
+  $('autoTotal').textContent = rows.length;
+  $('autoExported').textContent = exported;
+  $('autoCookieCount').textContent = Number(data.cookie_count || 0);
+  $('autoRunState').textContent = data.running ? '正在运行' : (rows.length ? '本轮已结束' : '准备就绪');
+  $('autoStart').disabled = !!data.running;
+  $('autoStop').disabled = !data.running;
+  $('autoClear').disabled = !!data.running;
+  for (const id of ['autoAccounts','autoAccountFile','autoLoadProxy','autoImportProxy','autoSubscription','autoRotation','autoProxyFile','autoProxyContent']) {
+    $(id).disabled = !!data.running;
+  }
+  document.querySelectorAll('.auto-export').forEach(button => button.disabled = !exported);
+  $('autoImportResults').disabled = !exported || imported >= exported;
+  $('autoImportResults').textContent = imported
+    ? `已导入 ${imported} 个账号` : '导入成功账号到账号池';
+
+  const proxy = data.proxy || {};
+  $('autoProxySummary').textContent = proxy.loaded
+    ? `已筛选 ${proxy.count} 个日本候选节点 · ${proxy.rotation ? '逐账号轮换' : '固定首个可用节点'} · ${proxy.nodes.join(' / ')}${proxy.skipped ? ` · 跳过 ${proxy.skipped} 条` : ''}。登录前仍会验证实际出口国家。`
+    : '尚未加载日本订阅。';
+
+  autoActiveIndex = rows.findIndex(row => !['queued','exported','failed','cancelled'].includes(row.state));
+  $('autoConfirm').hidden = !data.running || autoActiveIndex < 0 || rows[autoActiveIndex].state !== 'waiting';
+  if (!rows.length) {
+    $('autoRows').innerHTML = '<tr><td colspan="5" class="empty">尚未启动任务</td></tr>';
+    return;
+  }
+  $('autoRows').innerHTML = rows.map((row, index) => {
+    const stateClass = row.state === 'exported' ? 'ok' : row.state === 'failed' ? 'bad' :
+      row.state === 'cancelled' ? 'mute' : row.state === 'waiting' ? 'warn' : 'info';
+    const egress = row.egress ? ` · JP ${esc(row.egress.ip)} · ${esc(row.egress.node)}` : '';
+    return `<tr><td class="mono">${index + 1}</td><td class="auto-account">${esc(row.account)}</td>` +
+      `<td><span class="badge ${stateClass}">${esc(AUTO_STATE_NAMES[row.state] || row.state)}</span></td>` +
+      `<td>${esc(row.message || '')}${egress}</td><td class="mono">${Number(row.cookie_count || 0) || '—'}</td></tr>`;
+  }).join('');
+}
+async function loadAutoSettings(){
+  if (autoSettingsLoaded) return;
+  autoSettingsLoaded = true;
+  try {
+    const settings = await api('/admin/cookie-automation/settings');
+    $('autoSubscription').value = settings.subscription_url || '';
+    $('autoRotation').value = settings.rotation === false ? 'fixed' : 'rotate';
+  } catch (error) {
+    autoSettingsLoaded = false;
+    setAutoMessage(error.message, 'bad');
+  }
+}
+async function autoPoll(){
+  if (autoPolling) return;
+  autoPolling = true;
+  try { renderAutoStatus(await api('/admin/cookie-automation/status')); }
+  catch (error) { setAutoMessage(error.message, 'bad'); }
+  finally { autoPolling = false; }
+}
+async function autoLoadProxy(mode){
+  setAutoMessage('正在导入并筛选日本节点…');
+  try {
+    const body = {
+      mode,
+      rotation: $('autoRotation').value === 'rotate',
+      save: $('autoSaveSubscription').checked,
+    };
+    if (mode === 'url') body.url = $('autoSubscription').value.trim();
+    else body.content = $('autoProxyContent').value;
+    const result = await api('/admin/cookie-automation/proxy', {method:'POST', body:JSON.stringify(body)});
+    if (mode === 'content') $('autoProxyContent').value = '';
+    setAutoMessage(`已加载 ${result.count} 个日本候选节点；登录前会逐个验证真实 JP 出口。`, 'ok');
+    await autoPoll();
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoStart(){
+  setAutoMessage('正在启动桌面 Chromium…');
+  try {
+    const result = await api('/admin/cookie-automation/start', {
+      method:'POST', body:JSON.stringify({
+        accounts:$('autoAccounts').value,
+        timeout:Number($('autoTimeout').value),
+        success_selector:$('autoSelector').value,
+      })
+    });
+    autoJobId = result.id;
+    $('autoAccounts').value = '';
+    updateAutoAccountCount();
+    setAutoMessage('浏览器将出现在桌面；请勿关闭窗口，遇到人机验证时可手动完成。', 'ok');
+    await autoPoll();
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoStop(){
+  try {
+    await api('/admin/cookie-automation/stop', {method:'POST', body:'{}'});
+    setAutoMessage('正在停止；当前页面操作结束后会关闭浏览器。');
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoConfirm(){
+  try {
+    await api('/admin/cookie-automation/confirm', {method:'POST', body:JSON.stringify({id:autoJobId,index:autoActiveIndex})});
+    setAutoMessage('已确认当前账号，正在提取完整 Cookie。', 'ok');
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoClear(){
+  try {
+    await api('/admin/cookie-automation/clear', {method:'POST', body:'{}'});
+    setAutoMessage('已清除本轮内存结果。');
+    await autoPoll();
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoImportResults(){
+  try {
+    const result = await api('/admin/cookie-automation/import', {method:'POST', body:'{}'});
+    setAutoMessage(result.count ? `已把 ${result.count} 个成功账号导入账号池。` : '没有新的结果需要导入。', 'ok');
+    toast(result.count ? `已导入 ${result.count} 个账号` : '没有新的结果', result.count ? 'ok' : 'warn');
+    await Promise.all([autoPoll(), loadPool()]);
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+async function autoExport(kind){
+  try {
+    const headers = {};
+    if (KEY) headers.Authorization = 'Bearer ' + KEY;
+    const response = await fetch(`/admin/cookie-automation/export?kind=${encodeURIComponent(kind)}`, {headers});
+    if (!response.ok) {
+      let detail = `HTTP ${response.status}`;
+      try { detail = (await response.json()).detail || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    const blob = await response.blob(), url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = kind === 'json' ? 'muse-cookies-all.json' : `muse-${kind}-cookies-all.txt`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    setAutoMessage('已统一导出本轮全部成功账号。', 'ok');
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+}
+$('autoAccounts').addEventListener('input', updateAutoAccountCount);
+$('autoAccountFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  try {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) throw new Error('账号文件超过 8 MB');
+    $('autoAccounts').value = await file.text();
+    updateAutoAccountCount();
+    setAutoMessage('账号文件已载入，尚未开始运行。', 'ok');
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+  finally { event.target.value = ''; }
+});
+$('autoProxyFile').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  try {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) throw new Error('订阅文件超过 8 MB');
+    $('autoProxyContent').value = await file.text();
+    setAutoMessage('订阅文件已读入，请点击“导入并筛选日本节点”。', 'ok');
+  } catch (error) { setAutoMessage(error.message, 'bad'); }
+  finally { event.target.value = ''; }
+});
 
 /* ================= 任务记录 ================= */
 async function loadTasks(){
@@ -2498,6 +2779,7 @@ adminNav = Vue.createApp({
     return {active:'pool', items:[
       {id:'pool', icon:'▦', label:t('账号池')},
       {id:'cookie', icon:'◇', label:t('获取 Cookie')},
+      {id:'auto-cookie', icon:'⌁', label:t('自动登录取 Cookie')},
       {id:'tasks', icon:'◷', label:t('任务记录')},
       {id:'media', icon:'▣', label:t('媒体库')},
       {id:'play', icon:'▷', label:t('接口测试')},
@@ -2512,6 +2794,9 @@ setInterval(() => {
   loadStatus(); loadPool();
   if ($('tab-tasks').classList.contains('active')) loadTasks();
 }, 8000);
+setInterval(() => {
+  if ($('tab-auto-cookie').classList.contains('active')) autoPoll();
+}, 1000);
 setInterval(() => {
   loadRepoStatus(false);
 }, 60000);
