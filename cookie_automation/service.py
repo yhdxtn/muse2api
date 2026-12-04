@@ -28,6 +28,13 @@ class CookieAutomationService:
         self.proxy = JapanProxy()
         self.settings_file = Path(data_dir) / "cookie-automation.json"
         self.chromium = chromium if chromium and (os.path.isfile(chromium) or shutil.which(chromium)) else ""
+        try:
+            saved = json.loads(self.settings_file.read_text(encoding="utf-8"))
+            if isinstance(saved, dict) and isinstance(saved.get("nodes"), list) and saved["nodes"]:
+                self.proxy.load(json.dumps({"proxies": saved["nodes"]}, ensure_ascii=False),
+                                bool(saved.get("rotation", True)))
+        except (OSError, ValueError, TypeError):
+            pass
 
     def settings(self) -> dict:
         try:
@@ -45,6 +52,7 @@ class CookieAutomationService:
         tmp.write_text(json.dumps({
             "subscription_url": url,
             "rotation": rotation,
+            "nodes": self.proxy.nodes,
         }, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.settings_file)
 

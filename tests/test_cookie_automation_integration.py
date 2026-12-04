@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from cookie_automation.service import CookieAutomationService
 
@@ -101,3 +102,19 @@ def test_saved_subscription_setting_can_be_removed(tmp_path):
     assert service.settings()["subscription_url"].startswith("https://")
     service.settings_file.unlink()
     assert service.settings() == {"subscription_url": "", "rotation": True}
+
+
+def test_saved_japan_nodes_restore_without_refetch(tmp_path):
+    service = CookieAutomationService(tmp_path)
+    content = json.dumps({"proxies": [
+        {"name": "Japan Tokyo", "type": "socks5", "server": "127.0.0.1", "port": 1080},
+    ]})
+    with patch("cookie_automation.service.fetch_subscription", return_value=content) as fetch:
+        service.load_proxy(mode="url", url="https://subscription.invalid/token", rotation=False, save=True)
+    assert fetch.call_count == 1
+
+    with patch("cookie_automation.service.fetch_subscription", side_effect=AssertionError("refetched")):
+        restored = CookieAutomationService(tmp_path)
+    assert restored.settings()["subscription_url"] == "https://subscription.invalid/token"
+    assert restored.status()["proxy"]["count"] == 1
+    assert restored.status()["proxy"]["rotation"] is False
